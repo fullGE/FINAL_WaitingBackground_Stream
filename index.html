@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<title>Stream BG — Synthwave Horizon</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { width: 1920px; height: 1080px; overflow: hidden; background: #0a0015; }
+
+  .sky {
+    position: absolute; width: 100%; height: 60%;
+    background: linear-gradient(180deg, #0a0015 0%, #1a0030 40%, #ff006688 70%, #ff9900aa 90%, #ffee00 100%);
+  }
+
+  .sun {
+    position: absolute; left: 50%; top: 55%; transform: translate(-50%,-50%);
+    width: 260px; height: 260px; border-radius: 50%;
+    background: linear-gradient(180deg, #ffee00, #ff6600);
+    box-shadow: 0 0 80px #ff6600, 0 0 160px #ff330088;
+    overflow: hidden;
+  }
+  .sun-line {
+    position: absolute; left: 0; right: 0; height: 12px; background: #0a0015;
+  }
+
+  .grid-floor {
+    position: absolute; bottom: 0; left: 0; right: 0; height: 45%;
+    overflow: hidden;
+  }
+  .grid-canvas {
+    position: absolute; inset: 0;
+  }
+
+  .scanlines {
+    position: absolute; inset: 0;
+    background: repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0,0,0,0.15) 2px, rgba(0,0,0,0.15) 4px);
+    pointer-events: none;
+  }
+
+  .stars-layer { position: absolute; inset: 0; }
+  .star { position: absolute; border-radius: 50%; background: white; animation: tw var(--d) ease-in-out infinite alternate; }
+  @keyframes tw { 0%{opacity:0.1} 100%{opacity:0.9} }
+
+  .neon-line {
+    position: absolute; left: 0; right: 0; height: 2px;
+    animation: neonPulse 3s ease-in-out infinite alternate;
+  }
+  @keyframes neonPulse {
+    0%   { opacity: 0.5; box-shadow: 0 0 8px currentColor; }
+    100% { opacity: 1;   box-shadow: 0 0 20px currentColor, 0 0 40px currentColor; }
+  }
+
+  .mountain {
+    position: absolute; bottom: 40%; left: 0; right: 0;
+  }
+
+  .glow-text {
+    position: absolute;
+    font-family: 'Courier New', monospace;
+    font-weight: 900;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    animation: glowText 4s ease-in-out infinite alternate;
+  }
+  @keyframes glowText {
+    0%   { text-shadow: 0 0 20px currentColor, 0 0 40px currentColor; opacity: 0.7; }
+    100% { text-shadow: 0 0 40px currentColor, 0 0 80px currentColor, 0 0 120px currentColor; opacity: 1; }
+  }
+
+  .vignette { position: absolute; inset: 0; background: radial-gradient(ellipse at center, transparent 30%, rgba(0,0,0,0.6) 100%); }
+
+  .palm {
+    position: absolute; bottom: 40%;
+    animation: palmSway 6s ease-in-out infinite alternate;
+    transform-origin: bottom center;
+  }
+  @keyframes palmSway { 0%{transform:rotate(-2deg)} 100%{transform:rotate(2deg)} }
+</style>
+</head>
+<body>
+
+<!-- Sky -->
+<div class="sky"></div>
+
+<!-- Stars -->
+<div class="stars-layer" id="stars"></div>
+
+<!-- Sun -->
+<div class="sun" id="sun">
+  <!-- Lines animated via JS -->
+</div>
+
+<!-- Mountains SVG -->
+<svg class="mountain" viewBox="0 0 1920 300" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="mg1" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ff0066"/>
+      <stop offset="100%" stop-color="#0a0015"/>
+    </linearGradient>
+    <linearGradient id="mg2" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#aa00ff"/>
+      <stop offset="100%" stop-color="#0a0015"/>
+    </linearGradient>
+  </defs>
+  <polygon points="0,300 200,80 400,200 600,50 800,180 960,20 1120,180 1320,50 1520,160 1720,70 1920,200 1920,300" fill="url(#mg2)" opacity="0.8"/>
+  <polygon points="0,300 150,150 350,250 550,100 750,220 960,60 1170,220 1370,100 1570,230 1770,150 1920,300" fill="url(#mg1)" opacity="0.6"/>
+</svg>
+
+<!-- Palms -->
+<svg class="palm" style="left:5%;width:200px;" viewBox="0 0 100 200">
+  <line x1="50" y1="200" x2="50" y2="60" stroke="#ff0066" stroke-width="4"/>
+  <ellipse cx="30" cy="50" rx="35" ry="10" fill="#ff006688" transform="rotate(-30,30,50)"/>
+  <ellipse cx="70" cy="45" rx="35" ry="10" fill="#ff006688" transform="rotate(30,70,45)"/>
+  <ellipse cx="50" cy="40" rx="30" ry="8" fill="#ff006699"/>
+</svg>
+<svg class="palm" style="right:6%;width:200px;transform:scaleX(-1);" viewBox="0 0 100 200">
+  <line x1="50" y1="200" x2="50" y2="60" stroke="#aa00ff" stroke-width="4"/>
+  <ellipse cx="30" cy="50" rx="35" ry="10" fill="#aa00ff88" transform="rotate(-30,30,50)"/>
+  <ellipse cx="70" cy="45" rx="35" ry="10" fill="#aa00ff88" transform="rotate(30,70,45)"/>
+  <ellipse cx="50" cy="40" rx="30" ry="8" fill="#aa00ff99"/>
+</svg>
+
+<!-- Grid Floor Canvas -->
+<div class="grid-floor">
+  <canvas class="grid-canvas" id="gridCanvas" width="1920" height="486"></canvas>
+</div>
+
+<!-- Neon lines horizon -->
+<div class="neon-line" style="top:60%;height:3px;color:#ff0066;background:#ff0066;box-shadow:0 0 10px #ff0066"></div>
+<div class="neon-line" style="top:60.5%;height:1px;color:#ff9900;background:#ff9900;animation-delay:-1s"></div>
+
+<div class="scanlines"></div>
+<div class="vignette"></div>
+
+<script>
+  // Sun stripes
+  const sun = document.getElementById('sun');
+  const positions = [50,62,73,83,92,100];
+  positions.forEach((pos, i) => {
+    const line = document.createElement('div');
+    line.className = 'sun-line';
+    line.style.cssText = `top:${pos}%;height:${[12,10,8,7,6,20][i]}px`;
+    sun.appendChild(line);
+  });
+
+  // Stars
+  const starsEl = document.getElementById('stars');
+  for (let i = 0; i < 200; i++) {
+    const s = document.createElement('div');
+    s.className = 'star';
+    const size = Math.random() * 2.5 + 0.5;
+    s.style.cssText = `width:${size}px;height:${size}px;left:${Math.random()*100}%;top:${Math.random()*55}%;--d:${(Math.random()*3+1.5).toFixed(1)}s;animation-delay:-${(Math.random()*4).toFixed(1)}s`;
+    starsEl.appendChild(s);
+  }
+
+  // Perspective Grid
+  const canvas = document.getElementById('gridCanvas');
+  const ctx = canvas.getContext('2d');
+  const W = 1920, H = 486;
+  const VP = { x: W/2, y: 0 };
+  let offset = 0;
+
+  function drawGrid() {
+    ctx.clearRect(0, 0, W, H);
+
+    // Vertical lines
+    const vLines = 30;
+    for (let i = -vLines; i <= vLines; i++) {
+      const x = VP.x + i * 60;
+      ctx.beginPath();
+      ctx.moveTo(x, 0);
+      ctx.lineTo(VP.x + i * 1800, H);
+      const alpha = 1 - Math.abs(i)/vLines;
+      ctx.strokeStyle = `rgba(255, 0, 102, ${alpha * 0.8})`;
+      ctx.lineWidth = 1;
+      ctx.stroke();
+    }
+
+    // Horizontal lines with perspective + scroll
+    const hLines = 20;
+    for (let i = 0; i <= hLines; i++) {
+      const t = (i / hLines);
+      const curve = Math.pow(t, 2.5);
+      const y = curve * H + (offset * (1 - curve * 0.8)) % H;
+      if (y > H) continue;
+      const alpha = curve * 0.9;
+      ctx.beginPath();
+      ctx.moveTo(0, y);
+      ctx.lineTo(W, y);
+      ctx.strokeStyle = `rgba(255, 0, 102, ${alpha})`;
+      ctx.lineWidth = curve * 2 + 0.5;
+      ctx.stroke();
+    }
+  }
+
+  function animate() {
+    offset = (offset + 1.2) % H;
+    drawGrid();
+    requestAnimationFrame(animate);
+  }
+  animate();
+</script>
+</body>
+</html>
